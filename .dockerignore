@@ -1,0 +1,8 @@
+.venv
+.env
+secrets
+data
+.git
+.claude
+tests
+docs
