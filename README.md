@@ -6,9 +6,9 @@ The service syncs a Google Drive folder (PDFs, Google Docs, DOCX, TXT), parses a
 
 ## Demo video
 
-**[▶ Watch the demo (3 min, MP4)](docs/demo.mp4)**: a real run against the `Nimbus_RAG_Test` Google Drive folder. It shows the first sync (12 files indexed, 4 skipped with reasons), questions with sources, the restricted folder, metadata filters and the answer cache. It then applies the `sync_changes` edits in Drive, runs the incremental re-sync as a background job, shows the answers changing, and runs the tests.
+**[▶ Download and watch the demo (3 min, MP4, 3 MB)](https://github.com/akshwagle/gdrive-rag-assistant/raw/main/docs/demo.mp4)**: a real run against the `Nimbus_RAG_Test` Google Drive folder. It shows the first sync (12 files indexed, 4 skipped with reasons), questions with sources, the restricted folder, metadata filters and the answer cache. It then applies the `sync_changes` edits in Drive, runs the incremental re-sync as a background job, shows the answers changing, and runs the tests.
 
-[![Demo video: incremental re-sync and answers](docs/demo.png)](docs/demo.mp4)
+[![Demo video: incremental re-sync and answers](docs/demo.png)](https://github.com/akshwagle/gdrive-rag-assistant/raw/main/docs/demo.mp4)
 
 ```bash
 curl -s -X POST localhost:8000/sync-drive?wait=true
