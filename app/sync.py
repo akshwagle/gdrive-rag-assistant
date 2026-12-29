@@ -64,8 +64,12 @@ class SyncService:
                     self._skip(f, old, f"unsupported file type ({f.mime_type})")
                     report["skipped"].append({"file": label, "reason": f"unsupported file type ({f.mime_type})"})
                 else:
-                    self._ingest(conn, f)
-                    report["updated" if old else "added"].append(label)
+                    content_hash = self._ingest(conn, f)
+                    # Google Docs bump `version` without edits; same text and place means nothing changed
+                    if old and old["content_hash"] == content_hash and (old["name"], old["path"]) == (f.name, f.path):
+                        report["unchanged"] += 1
+                    else:
+                        report["updated" if old else "added"].append(label)
             except ParseError as e:
                 self._skip(f, old, str(e))
                 report["skipped"].append({"file": label, "reason": str(e)})
@@ -90,7 +94,7 @@ class SyncService:
 
     # ------------------------------------------------------------------ steps
 
-    def _ingest(self, conn: Connector, f: DriveFile) -> None:
+    def _ingest(self, conn: Connector, f: DriveFile) -> str:
         data, mime = conn.download(f)
         ext = {"application/pdf": ".pdf", "text/plain": ".txt", "text/markdown": ".md"}.get(mime, ".docx")
         (self.raw_dir / f"{f.id}{ext}").write_bytes(data)  # keep a local copy of every synced document
@@ -99,6 +103,7 @@ class SyncService:
             raise ParseError("no extractable text")
         content_hash = hashlib.sha256("\n".join(c.text for c in chunks).encode()).hexdigest()
         self._index(f, chunks, warnings, content_hash)
+        return content_hash
 
     def _rename(self, f: DriveFile, old: dict) -> None:
         if old["status"] == "indexed" and old["chunks_json"]:

@@ -19,7 +19,7 @@ curl -s -X POST localhost:8000/ask -H 'content-type: application/json' -d '{"que
 
 ## Results on the Nimbus sample data
 
-All 11 sample questions are answered correctly. The `sync_changes` steps (edit in place, rename, trash) are picked up by an incremental re-sync. Full outputs: [docs/sample_outputs.md](docs/sample_outputs.md).
+Tested against a real Google Drive folder (`Nimbus_RAG_Test` in akshwagle@gmail.com's Drive, the two .docx files converted to Google Docs). All 11 sample questions are answered correctly. The `sync_changes` steps, done in Drive (PDF replaced under the same file ID, file renamed, Google Doc trashed), are picked up by an incremental re-sync: 1 updated, 1 renamed, 1 deleted, 12 unchanged, in 5.7 s. Full outputs: [docs/sample_outputs.md](docs/sample_outputs.md).
 
 | Question | Answer | What made it work |
 |---|---|---|
@@ -99,8 +99,9 @@ flowchart LR
 - Renamed or moved files are re-indexed from stored chunks, with no download and no re-embedding.
 - Files missing from the listing (deleted or trashed) lose their chunks.
 - A file that failed with an error is retried on the next sync.
+- Google Docs bump `version` without any edit, so a Doc whose exported text hash matches the stored one is reported as unchanged.
 
-A re-sync with no changes takes about 5 s for this folder. `?full=true` forces a full rebuild.
+A re-sync of the Drive folder with no changes takes 3.5–9 s. `?full=true` forces a full rebuild.
 
 **Caching.**
 1. Embeddings are cached by `(model, text)` in SQLite. An edit re-embeds only the chunks whose text changed.
@@ -183,7 +184,7 @@ uvicorn app.api.main:app --port 8000
 
 Open http://localhost:8000/docs for the interactive API. The first sync downloads the embedding, reranker and OCR models, about 250 MB.
 
-**Without Drive or an API key**, set `CONNECTOR=local`, `LOCAL_DRIVE_DIR=/path/to/drive_upload`, `LLM_PROVIDER=ollama` and `OLLAMA_MODEL=qwen3:8b`. The sample outputs in this repo were produced this way.
+**Without Drive or an API key**, set `CONNECTOR=local`, `LOCAL_DRIVE_DIR=/path/to/drive_upload`, `LLM_PROVIDER=ollama` and `OLLAMA_MODEL=qwen3:8b`. The sample outputs in this repo used the real Drive connector with `LLM_PROVIDER=ollama`, since no Anthropic key was set.
 
 ### 3. Try it
 
@@ -211,12 +212,12 @@ curl -s -X POST "localhost:8000/sync-drive?wait=true" | python -m json.tool
 pytest -q
 ```
 
-The 16 tests cover:
+The 17 tests cover:
 - the Drive connector against a fake Drive API: folder walk, pagination, version keys, Google Docs export
 - parsing: DOCX tables, encodings, broken files
 - chunking: sections, overlap, boilerplate
 - the injection filter
-- incremental sync: add, skip, unchanged, edit, rename without re-embedding, delete
+- incremental sync: add, skip, unchanged, edit, rename without re-embedding, delete, version bump with unchanged text
 - filters, citations-to-sources mapping, and the answer cache
 
 They use in-memory fakes, so no OpenSearch, model, LLM or Google account is needed.

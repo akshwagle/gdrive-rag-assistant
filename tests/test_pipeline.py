@@ -1,5 +1,6 @@
 """Sync and answer logic with in-memory fakes for OpenSearch, the embedding model and the LLM."""
 import shutil
+from dataclasses import replace
 
 import pytest
 
@@ -105,6 +106,18 @@ def test_resync_is_incremental(env):
     assert r["deleted"] == ["Archive/Refund_old.txt"]
     names = {d["file_name"]: d["text"] for d in store.docs.values()}
     assert "10 days" in names["Refund.txt"] and "SOP-SEC-014.txt" in names and "Refund_old.txt" not in names
+
+
+def test_new_version_with_same_text_counts_as_unchanged(env):
+    _, drive, svc, _, _ = env
+    sync(svc, drive)
+
+    class Bumped(LocalConnector):  # like a Google Doc whose `version` moved without an edit
+        def list_files(self):
+            return [replace(f, version_key=f.version_key + "-v2") for f in super().list_files()]
+
+    r = svc.run(connector=Bumped(drive))
+    assert not r["updated"] and r["unchanged"] == 4  # the 4 indexed files; the 2 skipped files re-skip
 
 
 def test_answer_maps_citations_to_sources_and_caches(env):
