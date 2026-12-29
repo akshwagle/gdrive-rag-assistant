@@ -4,6 +4,12 @@ Highwatch AI – AI Platform Engineer trial assignment. Submitted by akshwagle@g
 
 The service syncs a Google Drive folder (PDFs, Google Docs, DOCX, TXT), parses and chunks the documents, embeds them, indexes them in OpenSearch, and answers questions with an LLM using only those documents. Every answer lists the files it came from.
 
+## Demo video
+
+**[▶ Watch the demo (3 min, MP4)](docs/demo.mp4)**: a real run against the `Nimbus_RAG_Test` Google Drive folder. It shows the first sync (12 files indexed, 4 skipped with reasons), questions with sources, the restricted folder, metadata filters and the answer cache. It then applies the `sync_changes` edits in Drive, runs the incremental re-sync as a background job, shows the answers changing, and runs the tests.
+
+[![Demo video: incremental re-sync and answers](docs/demo.png)](docs/demo.mp4)
+
 ```bash
 curl -s -X POST localhost:8000/sync-drive?wait=true
 curl -s -X POST localhost:8000/ask -H 'content-type: application/json' -d '{"query": "What is our refund policy?"}'
